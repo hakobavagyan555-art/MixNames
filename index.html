@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Թիմերի Բաժանում</title>
+    <!-- Հայերեն գեղեցիկ տառատեսակ -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+        <h1>Names</h1>
+        
+        <!-- 8 անունների մուտքագրման դաշտեր -->
+        <div class="inputs-grid" id="inputsContainer">
+            <input type="text" placeholder="Name 1" class="name-input">
+            <input type="text" placeholder="Name 2" class="name-input">
+            <input type="text" placeholder="Name 3" class="name-input">
+            <input type="text" placeholder="Name 4" class="name-input">
+            <input type="text" placeholder="Name 5" class="name-input">
+            <input type="text" placeholder="Name 6" class="name-input">
+            <input type="text" placeholder="Name 7" class="name-input">
+            <input type="text" placeholder="Name 8" class="name-input">
+        </div>
+
+        <button id="shuffleBtn">Mix and Divide</button>
+
+        <!-- 4 Քարտերի հատվածը -->
+        <div class="cards-grid" id="cardsGrid">
+            <!-- Քարտերը կգեներացվեն JS-ով, կամ կարող ենք նախապես դնել -->
+            <div class="card-container"><div class="card"><div class="card-front">TNY</div><div class="card-back"></div></div></div>
+            <div class="card-container"><div class="card"><div class="card-front">TNY</div><div class="card-back"></div></div></div>
+            <div class="card-container"><div class="card"><div class="card-front">TNY</div><div class="card-back"></div></div></div>
+            <div class="card-container"><div class="card"><div class="card-front">TNY</div><div class="card-back"></div></div></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
