@@ -6,17 +6,18 @@
 }
 
 body {
-    background: radial-gradient(circle at top, #23152e 0%, #110d17 100%);
+    background: radial-gradient(circle at top, #281536 0%, #110c18 100%);
     color: #ffffff;
     display: flex;
     justify-content: center;
     align-items: center;
     min-height: 100vh;
     padding: 25px;
+    overflow-x: hidden;
 }
 
 .container {
-    max-width: 920px;
+    max-width: 960px;
     width: 100%;
     text-align: center;
 }
@@ -29,7 +30,7 @@ h1 {
 }
 
 .subtitle {
-    margin-bottom: 28px;
+    margin-bottom: 26px;
     font-size: 1rem;
     color: #d8b4e2;
 }
@@ -41,37 +42,82 @@ h1 {
     margin: 0 3px;
 }
 
-/* Անունների դաշտերի դասավորություն */
+/* Մուտքագրման դաշտեր և (+) կոճակ */
+.input-controls {
+    margin-bottom: 24px;
+}
+
 .inputs-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 12px;
-    margin-bottom: 28px;
+}
+
+.input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .name-input {
+    width: 190px;
     padding: 12px 14px;
     border-radius: 10px;
-    border: 1px solid rgba(255, 133, 162, 0.25);
+    border: 1px solid rgba(255, 133, 162, 0.28);
     background: rgba(255, 255, 255, 0.05);
     color: white;
     font-size: 1rem;
     outline: none;
-    transition: all 0.3s ease;
+    transition: all 0.25s ease;
 }
 
 .name-input::placeholder {
-    color: rgba(255, 255, 255, 0.4);
+    color: rgba(255, 255, 255, 0.42);
 }
 
 .name-input:focus {
     border-color: #ff85a2;
-    box-shadow: 0 0 12px rgba(255, 133, 162, 0.25);
+    box-shadow: 0 0 14px rgba(255, 133, 162, 0.3);
     background: rgba(255, 255, 255, 0.09);
 }
 
-/* Կոճակ */
-button {
+.plus-btn, .remove-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 133, 162, 0.45);
+    background: rgba(255, 94, 142, 0.18);
+    color: #ffd1dc;
+    font-size: 1.35rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+}
+
+.plus-btn:hover, .remove-btn:hover {
+    transform: scale(1.08);
+    background: rgba(255, 94, 142, 0.35);
+    box-shadow: 0 0 14px rgba(255, 94, 142, 0.35);
+}
+
+.remove-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #e5b8c8;
+}
+
+/* Գլխավոր կոճակ */
+#shuffleBtn {
     padding: 14px 36px;
     font-size: 1.1rem;
     font-weight: bold;
@@ -80,49 +126,78 @@ button {
     border: none;
     border-radius: 30px;
     cursor: pointer;
-    margin-bottom: 40px;
+    margin-bottom: 42px;
     box-shadow: 0 6px 20px rgba(255, 94, 142, 0.35);
-    transition: transform 0.2s, box-shadow 0.2s;
+    transition: transform 0.25s, box-shadow 0.25s, opacity 0.25s;
 }
 
-button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(255, 94, 142, 0.55);
+#shuffleBtn:hover:not(:disabled) {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 12px 28px rgba(255, 94, 142, 0.55);
+}
+
+#shuffleBtn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 /* Քարտերի դասավորություն */
 .cards-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-    gap: 22px;
+    grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+    gap: 24px;
+    position: relative;
 }
 
 /* 3D Շրջվելու Անիմացիայի Կոնտեյներ */
 .card-container {
-    perspective: 1000px;
-    height: 270px;
+    perspective: 1300px;
+    height: 285px;
 }
 
 .card {
     width: 100%;
     height: 100%;
     position: relative;
-    transition: transform 0.85s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    /* Յուրաքանչյուր քարտ բացվում է ուղիղ 5 վայրկյանում՝ սահուն կորով */
+    transition: transform 5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 1.2s ease;
     transform-style: preserve-3d;
+    -webkit-transform-style: preserve-3d;
+    border-radius: 18px;
+}
+
+.card.flipping-now {
+    box-shadow: 0 0 32px rgba(255, 133, 162, 0.5), 0 18px 36px rgba(0, 0, 0, 0.65);
 }
 
 .card.flipped {
     transform: rotateY(180deg);
 }
 
-.card.shaking {
-    animation: shake 0.5s ease-in-out;
+/* Թղթախաղի նման հավաքվելու և խառնվելու ավելի հարթ անիմացիա */
+.card-container.deck-shuffling .card {
+    animation: deckShuffle 1.5s cubic-bezier(0.37, 0, 0.63, 1) forwards;
 }
 
-@keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-8px) rotate(-3deg); }
-    75% { transform: translateX(8px) rotate(3deg); }
+@keyframes deckShuffle {
+    0% {
+        transform: translate(0, 0) rotate(0deg) scale(1);
+    }
+    22% {
+        transform: translate(var(--gather-x, 0px), var(--gather-y, 0px)) rotate(var(--tilt-a, -9deg)) scale(0.95);
+    }
+    45% {
+        transform: translate(calc(var(--gather-x, 0px) + var(--riffle-x, 38px)), calc(var(--gather-y, 0px) - 14px)) rotate(12deg) scale(1.02);
+    }
+    68% {
+        transform: translate(calc(var(--gather-x, 0px) - var(--riffle-x, 38px)), calc(var(--gather-y, 0px) + 10px)) rotate(-12deg) scale(1.02);
+    }
+    86% {
+        transform: translate(var(--gather-x, 0px), var(--gather-y, 0px)) rotate(3deg) scale(0.98);
+    }
+    100% {
+        transform: translate(0, 0) rotate(0deg) scale(1);
+    }
 }
 
 /* Քարտի երկու կողմերի ընդհանուր ոճը */
@@ -131,12 +206,13 @@ button:hover {
     width: 100%;
     height: 100%;
     backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
     border-radius: 18px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    padding: 14px;
+    padding: 16px;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
     overflow: hidden;
 }
@@ -147,7 +223,30 @@ button:hover {
     border: 2px solid rgba(255, 215, 230, 0.45);
 }
 
-/* Նուրբ ֆոնային սրտիկների նախշ քարտի վրա */
+/* Նուրբ լուսային շողք քարտի փակ մասի վրայով */
+.card-front::after {
+    content: "";
+    position: absolute;
+    top: -120%;
+    left: -60%;
+    width: 60%;
+    height: 300%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.22),
+        transparent
+    );
+    transform: rotate(25deg);
+    animation: cardShimmer 4.5s infinite ease-in-out;
+    pointer-events: none;
+}
+
+@keyframes cardShimmer {
+    0%, 70% { left: -70%; }
+    100% { left: 140%; }
+}
+
 .card-pattern {
     position: absolute;
     inset: 0;
@@ -158,7 +257,6 @@ button:hover {
     pointer-events: none;
 }
 
-/* Ներքին նուրբ շրջանակ */
 .card-inner-frame {
     width: 100%;
     height: 100%;
@@ -180,46 +278,74 @@ button:hover {
     color: #fff5f8;
     text-shadow: 0 2px 10px rgba(255, 105, 180, 0.8), 0 0 20px rgba(255, 255, 255, 0.4);
     margin: 10px 0;
-    transform: rotate(-4deg); /* Թեթև գեղեցիկ թեքություն */
+    transform: rotate(-4deg);
 }
 
 .hearts-top, .hearts-bottom {
     font-size: 1.1rem;
     letter-spacing: 6px;
     color: #ffd1dc;
-    animation: pulseHearts 2s infinite ease-in-out;
+    animation: pulseHearts 2.2s infinite ease-in-out;
 }
 
 .hearts-bottom {
-    animation-delay: 1s;
+    animation-delay: 1.1s;
 }
 
 @keyframes pulseHearts {
-    0%, 100% { transform: scale(1); opacity: 0.8; }
+    0%, 100% { transform: scale(1); opacity: 0.82; }
     50% { transform: scale(1.15); opacity: 1; }
 }
 
-/* Քարտի ԴԻՄԱՑԻ մասը (որտեղ երևում են անունները) */
+/* Քարտի ԴԻՄԱՑԻ մասը (որտեղ երևում են զույգն ու խոսքը) */
 .card-back {
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 133, 162, 0.08));
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 133, 162, 0.09));
     backdrop-filter: blur(12px);
-    border: 1.5px solid rgba(255, 182, 193, 0.35);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1.5px solid rgba(255, 182, 193, 0.38);
     transform: rotateY(180deg);
+    justify-content: space-between;
+    padding: 20px 14px;
 }
 
 .team-title {
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     text-transform: uppercase;
     letter-spacing: 2px;
     color: #ff9ebb;
-    margin-bottom: 16px;
     padding-bottom: 6px;
     border-bottom: 1px solid rgba(255, 158, 187, 0.3);
+}
+
+.players-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 8px 0;
 }
 
 .player-name {
     font-size: 1.35rem;
     font-weight: bold;
     color: #ffffff;
-    margin: 6px 0;
+    text-shadow: 0 2px 10px rgba(255, 133, 162, 0.3);
+}
+
+.pair-remark {
+    font-size: 0.92rem;
+    line-height: 1.35;
+    color: #ffe3ec;
+    background: rgba(255, 94, 142, 0.2);
+    border: 1px solid rgba(255, 158, 187, 0.38);
+    border-radius: 10px;
+    padding: 8px 10px;
+    width: 100%;
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+    transition: opacity 0.8s ease 0.2s, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+}
+
+.card.flipped .pair-remark {
+    opacity: 1;
+    transform: translateY(0) scale(1);
 }
