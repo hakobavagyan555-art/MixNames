@@ -1,19 +1,95 @@
 const inputsContainer = document.getElementById('inputsContainer');
 const addNameBtn = document.getElementById('addNameBtn');
 const shuffleBtn = document.getElementById('shuffleBtn');
+const extraTeamBtn = document.getElementById('extraTeamBtn');
 const cardsGrid = document.getElementById('cardsGrid');
 
-// Հատուկ մեկնաբանություններ մյուս զույգերի համար (առանց կրկնվելու)
+// Երաժշտության կառավարման տարրեր
+const micMusicBtn = document.getElementById('micMusicBtn');
+const volumeSlider = document.getElementById('volumeSlider');
+const bgMusic = document.getElementById('bgMusic');
+
+// Հակոբ + Արտակ զույգի անգլերեն մեկնաբանությունը
+const HAKOB_ARTAK_REMARK = 'Such a great pair';
+
+// Անգլերեն մեկնաբանություններ մյուս խմբերի համար (առանց կրկնվելու)
 const OTHER_PAIR_REMARKS = [
-    'Էսինչ անկապ զույգա',
-    'Նայեք իրար չուտեք հանկարծ',
-    'Լավա, իրար հետ յոլա կգնաք',
-    'Նորմալ զույգա (երևի)',
-    'Ախպերական էլ իրար հետ չընկնեք',
-    'Էկեք սրանց փոխենք էլի',
-    'Էկեք դուք գնացեք վաղը կգաք',
-    'Բան չեմ կարա ասեմ սազումեք իրար'
+    'What a random combo this is',
+    'Try not to eat each other alive',
+    'Alright, you will somehow survive together',
+    'Solid team (probably)',
+    'Keep it friendly, do not clash',
+    'Can we swap these two for a second?',
+    'You guys can head out and come back tomorrow',
+    'Nothing to say, you actually match'
 ];
+
+let lastMemeIndex = -1;
+let currentPairsData = [];
+let isBusy = false;
+
+// Կարդում է HTML-ից 20 մեմերի հղումները
+function getMemeUrls() {
+    const nodes = document.querySelectorAll('#media-sources .meme-source');
+    return Array.from(nodes)
+        .map(el => (el.getAttribute('data-url') || '').trim())
+        .filter(url => url !== '');
+}
+
+// Վերադարձնում է ռանդոմ մեմի հղումը (հնարավորության դեպքում չկրկնելով նախորդը)
+function pickRandomMemeUrl(memes) {
+    if (!memes || memes.length === 0) return '';
+    if (memes.length === 1) {
+        lastMemeIndex = 0;
+        return memes[0];
+    }
+
+    let idx;
+    do {
+        idx = Math.floor(Math.random() * memes.length);
+    } while (idx === lastMemeIndex);
+
+    lastMemeIndex = idx;
+    return memes[idx];
+}
+
+// Միկրոֆոնի կոճակի վիճակի թարմացում
+function updateMicState() {
+    const isPlaying = !bgMusic.paused && bgMusic.currentTime >= 0;
+    micMusicBtn.classList.toggle('is-playing', isPlaying);
+    micMusicBtn.setAttribute('aria-pressed', String(isPlaying));
+    micMusicBtn.title = isPlaying ? 'Անջատել երգը' : 'Միացնել երգը';
+}
+
+bgMusic.volume = parseFloat(volumeSlider.value);
+
+micMusicBtn.addEventListener('click', async () => {
+    if (!bgMusic.paused) {
+        bgMusic.pause();
+        updateMicState();
+        return;
+    }
+
+    const srcAttr = (bgMusic.getAttribute('src') || '').trim();
+    if (!srcAttr) {
+        updateMicState();
+        return;
+    }
+
+    bgMusic.volume = parseFloat(volumeSlider.value);
+    try {
+        await bgMusic.play();
+    } catch (_) {}
+    updateMicState();
+});
+
+bgMusic.addEventListener('play', updateMicState);
+bgMusic.addEventListener('pause', updateMicState);
+bgMusic.addEventListener('ended', updateMicState);
+
+volumeSlider.addEventListener('input', () => {
+    bgMusic.volume = parseFloat(volumeSlider.value);
+});
 
 // Դաշտերի համարակալումը թարմացնելու ֆունկցիա
 function refreshPlaceholders() {
@@ -60,50 +136,56 @@ function pureShuffle(arr) {
     return copy;
 }
 
-// Ստեղծում է զույգեր՝ պահպանելով Hakob + Artak կանոնը
-function buildPairs(names) {
+// Ստեղծում է խմբեր՝ 2-ական հոգով, իսկ կենտ թվի դեպքում՝ 1 խումբ 3 հոգով, պահպանելով Hakob + Artak կանոնը
+function buildTeams(names) {
+    const isOdd = names.length % 2 !== 0;
     const hakob = names.find(name => name.trim().toLowerCase() === 'hakob');
     const artak = names.find(name => name.trim().toLowerCase() === 'artak');
+    const hasHakobArtak = Boolean(hakob && artak);
 
-    if (hakob && artak) {
-        const others = pureShuffle(
-            names.filter(name => {
-                const lower = name.trim().toLowerCase();
-                return lower !== 'hakob' && lower !== 'artak';
-            })
-        );
+    const pool = hasHakobArtak
+        ? pureShuffle(names.filter(name => {
+            const lower = name.trim().toLowerCase();
+            return lower !== 'hakob' && lower !== 'artak';
+        }))
+        : pureShuffle(names);
 
-        const pairs = [{ players: pureShuffle([hakob, artak]), isHakobArtak: true }];
+    const teams = [];
 
-        for (let i = 0; i < others.length; i += 2) {
-            pairs.push({
-                players: [others[i], others[i + 1]],
-                isHakobArtak: false
-            });
-        }
-
-        return pureShuffle(pairs);
+    if (hasHakobArtak) {
+        teams.push({
+            players: pureShuffle([hakob, artak]),
+            isHakobArtak: true
+        });
     }
 
-    const shuffled = pureShuffle(names);
-    const pairs = [];
-    for (let i = 0; i < shuffled.length; i += 2) {
-        pairs.push({
-            players: [shuffled[i], shuffled[i + 1]],
+    if (isOdd) {
+        // 3 հոգանոց խումբ ձևավորելու համար վերցնում ենք 3 մասնակից
+        const tripleGroup = pool.splice(0, 3);
+        teams.push({
+            players: tripleGroup,
             isHakobArtak: false
         });
     }
-    return pairs;
+
+    for (let i = 0; i < pool.length; i += 2) {
+        teams.push({
+            players: [pool[i], pool[i + 1]],
+            isHakobArtak: false
+        });
+    }
+
+    return pureShuffle(teams);
 }
 
-// Մեկնաբանությունների բաշխում՝ առանց կրկնության
-function assignRemarks(pairs) {
+// Անգլերեն մեկնաբանությունների բաշխում՝ առանց կրկնության
+function assignRemarks(teams) {
     const availableRemarks = pureShuffle(OTHER_PAIR_REMARKS);
     let remarkIndex = 0;
 
-    return pairs.map(pair => {
-        if (pair.isHakobArtak) {
-            return { ...pair, remark: 'Շատ լավ զույգ է' };
+    return teams.map(team => {
+        if (team.isHakobArtak) {
+            return { ...team, remark: HAKOB_ARTAK_REMARK };
         }
 
         let remark;
@@ -116,7 +198,7 @@ function assignRemarks(pairs) {
             remarkIndex++;
         }
 
-        return { ...pair, remark };
+        return { ...team, remark };
     });
 }
 
@@ -158,11 +240,17 @@ function setShuffleOffsets(containers) {
         const dy = centerY - cardCenterY;
         const tiltA = (idx % 2 === 0 ? -1 : 1) * (8 + (idx % 4) * 2);
         const riffleX = (idx % 2 === 0 ? 1 : -1) * 38;
+        const dismissX = (idx % 2 === 0 ? -1 : 1) * 140;
+        const dismissY = 60 + (idx % 3) * 25;
+        const dismissRot = (idx % 2 === 0 ? -18 : 18);
 
         container.style.setProperty('--gather-x', `${dx}px`);
         container.style.setProperty('--gather-y', `${dy}px`);
         container.style.setProperty('--tilt-a', `${tiltA}deg`);
         container.style.setProperty('--riffle-x', `${riffleX}px`);
+        container.style.setProperty('--dismiss-x', `${dismissX}px`);
+        container.style.setProperty('--dismiss-y', `${dismissY}px`);
+        container.style.setProperty('--dismiss-rot', `${dismissRot}deg`);
     });
 }
 
@@ -171,7 +259,15 @@ function wait(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+function setControlsDisabled(disabled) {
+    isBusy = disabled;
+    shuffleBtn.disabled = disabled;
+    extraTeamBtn.disabled = disabled || currentPairsData.length === 0;
+}
+
 shuffleBtn.addEventListener('click', async () => {
+    if (isBusy) return;
+
     const inputs = inputsContainer.querySelectorAll('.name-input');
     const names = [];
 
@@ -187,32 +283,41 @@ shuffleBtn.addEventListener('click', async () => {
         return;
     }
 
-    if (names.length % 2 !== 0) {
-        alert('2-ական հոգով բաժանելու համար մասնակիցների քանակը պետք է լինի զույգ (օրինակ՝ 2, 4, 6, 8...)։');
-        return;
-    }
+    setControlsDisabled(true);
 
-    shuffleBtn.disabled = true;
+    const teamsWithRemarks = assignRemarks(buildTeams(names));
+    currentPairsData = teamsWithRemarks;
 
-    const pairCount = names.length / 2;
-    renderCards(pairCount);
+    renderCards(teamsWithRemarks.length);
 
     const containers = Array.from(cardsGrid.querySelectorAll('.card-container'));
     setShuffleOffsets(containers);
 
-    const pairsWithRemarks = assignRemarks(buildPairs(names));
+    const memeUrls = getMemeUrls();
 
     containers.forEach((container, index) => {
         const cardBack = container.querySelector('.card-back');
-        const pair = pairsWithRemarks[index];
+        const team = teamsWithRemarks[index];
+        const chosenMeme = pickRandomMemeUrl(memeUrls);
+
+        const playersHtml = team.players
+            .map(player => `<div class="player-name">${player}</div>`)
+            .join('');
+
         cardBack.innerHTML = `
+            ${chosenMeme ? `<img src="${chosenMeme}" alt="" class="card-meme-bg" loading="lazy" referrerpolicy="no-referrer">` : ''}
+            <div class="card-back-scrim"></div>
             <div class="team-title">Խումբ ${index + 1}</div>
-            <div class="players-box">
-                <div class="player-name">${pair.players[0]}</div>
-                <div class="player-name">${pair.players[1]}</div>
-            </div>
-            <div class="pair-remark">${pair.remark}</div>
+            <div class="players-box">${playersHtml}</div>
+            <div class="pair-remark">${team.remark}</div>
         `;
+
+        const imgEl = cardBack.querySelector('.card-meme-bg');
+        if (imgEl) {
+            imgEl.addEventListener('error', () => {
+                imgEl.remove();
+            }, { once: true });
+        }
     });
 
     // 1. Թղթախաղի նման հավաքվել և խառնվել
@@ -248,15 +353,100 @@ shuffleBtn.addEventListener('click', async () => {
             card.classList.add('flipped');
         });
 
-        // Սպասում ենք, որ ընթացիկ քարտը 5 վայրկյանում լրիվ բացվի
         await wait(flipDurationMs);
         card.classList.remove('flipping-now');
 
-        // Եթե հաջորդ քարտ դեռ կա, դադար ենք տալիս նոր բացում ենք մյուսը
         if (i < containers.length - 1) {
             await wait(pauseBetweenCardsMs);
         }
     }
 
-    shuffleBtn.disabled = false;
+    setControlsDisabled(false);
+});
+
+// Extra team կոճակի անիմացիան՝ դանդաղ խառնում, մյուսները գնում/փոքրանում են, ընտրվածը մեծանում ու բացվում է
+extraTeamBtn.addEventListener('click', async () => {
+    if (isBusy || currentPairsData.length === 0) return;
+
+    const containers = Array.from(cardsGrid.querySelectorAll('.card-container'));
+    if (containers.length === 0) return;
+
+    setControlsDisabled(true);
+
+    // Վերադարձնում ենք ցանցի նորմալ դիրքին (եթե նախկինում Extra team եղել է)
+    containers.forEach(container => {
+        container.classList.remove('extra-chosen-spotlight', 'extra-dismissed', 'extra-swirling');
+        container.style.animationDelay = '';
+    });
+
+    await wait(250);
+    setShuffleOffsets(containers);
+
+    // Փուլ 1: Դանդաղ խառնելու անիմացիա
+    containers.forEach((container, idx) => {
+        container.style.animationDelay = `${idx * 120}ms`;
+        container.classList.add('extra-swirling');
+    });
+
+    await wait(2500);
+
+    // Ընտրում ենք ռանդոմ մեկ խումբ բոլոր պատրաստի խմբերից
+    const chosenIndex = Math.floor(Math.random() * containers.length);
+    const chosenContainer = containers[chosenIndex];
+    const chosenTeam = currentPairsData[chosenIndex];
+
+    // Դադարեցնում ենք պտույտը
+    containers.forEach(container => {
+        container.classList.remove('extra-swirling');
+        container.style.animationDelay = '0ms';
+    });
+
+    // Փուլ 2: Մյուս քարտերը փոքրանում և կողքերով գնում են, ընտրվածը դուրս է գալիս առաջ
+    containers.forEach((container, idx) => {
+        if (idx !== chosenIndex) {
+            container.classList.add('extra-dismissed');
+        }
+    });
+
+    // Համոզվում ենք, որ ընտրված քարտը սկզբում փակ վիճակում է, որպեսզի սիրուն բացվի առաջ գալուց հետո
+    const chosenCard = chosenContainer.querySelector('.card');
+    const chosenBack = chosenContainer.querySelector('.card-back');
+    chosenCard.classList.remove('flipped', 'flipping-now');
+
+    const memeUrls = getMemeUrls();
+    const chosenMeme = pickRandomMemeUrl(memeUrls);
+    const playersHtml = chosenTeam.players
+        .map(player => `<div class="player-name">${player}</div>`)
+        .join('');
+
+    chosenBack.innerHTML = `
+        ${chosenMeme ? `<img src="${chosenMeme}" alt="" class="card-meme-bg" loading="lazy" referrerpolicy="no-referrer">` : ''}
+        <div class="card-back-scrim"></div>
+        <div class="team-title">Խումբ ${chosenIndex + 1}</div>
+        <div class="extra-task-badge">⚡ Extra Team Task ⚡</div>
+        <div class="players-box">${playersHtml}</div>
+        <div class="pair-remark">${chosenTeam.remark}</div>
+    `;
+
+    const imgEl = chosenBack.querySelector('.card-meme-bg');
+    if (imgEl) {
+        imgEl.addEventListener('error', () => {
+            imgEl.remove();
+        }, { once: true });
+    }
+
+    await wait(220);
+    chosenContainer.classList.add('extra-chosen-spotlight');
+
+    // Փուլ 3: Սիրուն բացվում է ընտրված թիմի քարտը
+    await wait(950);
+    chosenCard.classList.add('flipping-now');
+    requestAnimationFrame(() => {
+        chosenCard.classList.add('flipped');
+    });
+
+    await wait(5000);
+    chosenCard.classList.remove('flipping-now');
+
+    setControlsDisabled(false);
 });
